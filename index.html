@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0a1628"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="LogIQ"/>
+  <title>LogIQ — Hospital Attendance Management</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"/>
+  <!-- SheetJS for Excel export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+:root {
+  --bg:       #0a1628;
+  --surface:  #111f38;
+  --card:     #162544;
+  --card2:    #1c2e52;
+  --border:   rgba(99,179,237,0.15);
+  --accent:   #63b3ed;
+  --bright:   #90cdf4;
+  --green:    #68d391;
+  --amber:    #f6ad55;
+  --red:      #fc8181;
+  --purple:   #b794f4;
+  --pink:     #f687b3;
+  --text:     #e2e8f0;
+  --muted:    #718096;
+  --white:    #ffffff;
+  --font:     'Plus Jakarta Sans', sans-serif;
+  --mono:     'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 80% 40% at 20% 0%,rgba(99,179,237,0.07) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 60% at 80% 100%,rgba(22,37,68,0.8) 0%,transparent 70%);}
+
+/* ── SCREENS ── */
+.screen{display:none;position:relative;z-index:1;min-height:100vh;}
+.screen.active{display:block;}
+
+/* ══ LOGIN SCREEN ══ */
+#loginScreen{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;padding:24px;
+}
+.login-logo{text-align:center;margin-bottom:32px;}
+.login-logo .logo-icon{
+  width:80px;height:80px;
+  background:linear-gradient(135deg,var(--accent),#3182ce);
+  border-radius:24px;margin:0 auto 16px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:40px;box-shadow:0 0 40px rgba(99,179,237,0.3);
+}
+.login-logo h1{font-size:36px;font-weight:800;letter-spacing:-1px;}
+.login-logo h1 span{color:var(--accent);}
+.login-logo p{color:var(--muted);font-size:13px;margin-top:4px;}
+
+.login-card{
+  width:100%;max-width:380px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:20px;padding:28px;
+}
+.login-card h2{font-size:18px;font-weight:700;margin-bottom:20px;text-align:center;}
+.form-field{margin-bottom:16px;}
+.form-field label{display:block;font-size:11px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
+.form-field input, .form-field select{
+  width:100%;background:rgba(255,255,255,0.05);border:1.5px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:var(--font);
+  font-size:15px;padding:12px 14px;outline:none;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.form-field input:focus,.form-field select:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,179,237,0.15);}
+.form-field select{appearance:none;-webkit-appearance:none;cursor:pointer;}
+select option{background:var(--card);}
+.btn{
+  width:100%;padding:14px;border:none;border-radius:12px;
+  font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;
+  transition:transform 0.15s,box-shadow 0.15s;letter-spacing:0.3px;
+}
+.btn:active{transform:scale(0.98);}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#3182ce);color:white;
+  box-shadow:0 4px 20px rgba(99,179,237,0.3);}
+.btn-success{background:linear-gradient(135deg,var(--green),#38a169);color:white;
+  box-shadow:0 4px 15px rgba(104,211,145,0.3);}
+.btn-danger{background:linear-gradient(135deg,var(--red),#c53030);color:white;
+  box-shadow:0 4px 15px rgba(252,129,129,0.3);}
+.btn-amber{background:linear-gradient(135deg,var(--amber),#c05621);color:white;
+  box-shadow:0 4px 15px rgba(246,173,85,0.3);}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+.btn-sm{padding:8px 14px;font-size:12px;width:auto;border-radius:8px;}
+.login-error{color:var(--red);font-size:12px;text-align:center;margin-top:10px;display:none;}
+
+/* ══ APP SHELL ══ */
+.app-header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,22,40,0.94);backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+  padding:12px 16px;display:flex;align-items:center;gap:10px;
+}
+.app-header-logo{font-size:18px;font-weight:800;letter-spacing:-0.5px;}
+.app-header-logo span{color:var(--accent);}
+.app-header-user{
+  margin-left:auto;display:flex;align-items:center;gap:8px;
+}
+.user-badge{
+  background:rgba(99,179,237,0.12);border:1px solid rgba(99,179,237,0.25);
+  border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--accent);
+  max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.logout-btn{
+  background:rgba(252,129,129,0.12);border:1px solid rgba(252,129,129,0.25);
+  border-radius:8px;padding:6px 10px;color:var(--red);
+  font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+}
+
+/* ── NAV ── */
+.app-nav{
+  display:flex;background:var(--surface);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:57px;z-index:99;
+}
+.nav-tab{
+  flex:1;padding:11px 4px;text-align:center;font-size:10px;font-weight:700;
+  color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;
+  transition:all 0.2s;user-select:none;letter-spacing:0.3px;
+}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.nav-tab span{display:block;font-size:18px;margin-bottom:2px;}
+
+/* ── PAGE ── */
+.page{display:none;padding:14px;padding-bottom:30px;position:relative;z-index:1;}
+.page.active{display:block;animation:fadeUp 0.22s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;}
+.card-title{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:14px;}
+
+/* ── STATUS CHIPS ── */
+.chip{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.chip-green{background:rgba(104,211,145,0.15);color:var(--green);border:1px solid rgba(104,211,145,0.3);}
+.chip-amber{background:rgba(246,173,85,0.15);color:var(--amber);border:1px solid rgba(246,173,85,0.3);}
+.chip-red{background:rgba(252,129,129,0.15);color:var(--red);border:1px solid rgba(252,129,129,0.3);}
+.chip-blue{background:rgba(99,179,237,0.15);color:var(--accent);border:1px solid rgba(99,179,237,0.3);}
+.chip-purple{background:rgba(183,148,244,0.15);color:var(--purple);border:1px solid rgba(183,148,244,0.3);}
+
+/* ── TODAY BANNER ── */
+.today-banner{
+  background:linear-gradient(135deg,rgba(99,179,237,0.12),rgba(99,179,237,0.04));
+  border:1.5px solid rgba(99,179,237,0.25);border-radius:16px;
+  padding:18px;margin-bottom:12px;
+}
+.today-date{font-size:13px;color:var(--muted);margin-bottom:4px;}
+.today-time{font-family:var(--mono);font-size:32px;font-weight:700;color:var(--accent);
+  animation:pulse-blue 2s ease-in-out infinite;}
+@keyframes pulse-blue{
+  0%,100%{text-shadow:0 0 10px rgba(99,179,237,0.3);}
+  50%{text-shadow:0 0 25px rgba(99,179,237,0.7);}
+}
+.today-status{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+
+/* ── ACTION BUTTONS ── */
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.action-btn{
+  padding:16px 12px;border:none;border-radius:14px;
+  font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;
+  text-align:center;transition:transform 0.15s,opacity 0.15s;
+}
+.action-btn:active{transform:scale(0.96);}
+.action-btn:disabled{opacity:0.35;cursor:not-allowed;}
+.action-btn .ab-icon{font-size:24px;display:block;margin-bottom:6px;}
+.ab-checkin{background:linear-gradient(135deg,var(--green),#38a169);color:white;}
+.ab-checkout{background:linear-gradient(135deg,var(--red),#c53030);color:white;}
+.ab-extra{background:linear-gradient(135deg,var(--amber),#c05621);color:white;}
+.ab-leave{background:linear-gradient(135deg,var(--purple),#6b46c1);color:white;}
+
+/* ── SHIFT DETAIL ── */
+.shift-row{display:flex;justify-content:space-between;align-items:center;
+  padding:10px 0;border-bottom:1px solid var(--border);}
+.shift-row:last-child{border-bottom:none;}
+.shift-label{font-size:12px;color:var(--muted);}
+.shift-val{font-family:var(--mono);font-size:14px;font-weight:700;}
+
+/* ── PROCEDURE TAGS ── */
+.proc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.proc-tag{
+  background:rgba(246,173,85,0.12);border:1px solid rgba(246,173,85,0.25);
+  color:var(--amber);border-radius:20px;padding:4px 10px;
+  font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;
+}
+.proc-tag .del{cursor:pointer;color:var(--red);font-size:14px;line-height:1;}
+
+/* ── HISTORY LIST ── */
+.history-item{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:12px 14px;margin-bottom:8px;
+}
+.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.history-date{font-size:13px;font-weight:700;}
+.history-times{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.history-extra{font-size:11px;color:var(--amber);margin-top:4px;}
+.history-note{font-size:11px;color:var(--muted);margin-top:2px;font-style:italic;}
+
+/* ── MODAL ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;
+  display:none;align-items:flex-end;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  width:100%;max-width:480px;
+  background:var(--card);border-radius:24px 24px 0 0;
+  border:1px solid var(--border);padding:24px;
+  animation:slideUp 0.3s ease;max-height:90vh;overflow-y:auto;
+}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal h3{font-size:18px;font-weight:800;margin-bottom:18px;}
+.modal-actions{display:flex;gap:10px;margin-top:18px;}
+.modal-actions .btn{flex:1;}
+
+/* ── ADMIN ── */
+.admin-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;}
+.stat-num{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--accent);}
+.stat-label{font-size:11px;color:var(--muted);margin-top:4px;font-weight:600;}
+
+.staff-item{
+  display:flex;align-items:center;gap:12px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:12px 14px;margin-bottom:8px;
+}
+.staff-avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#3182ce);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:800;color:white;flex-shrink:0;
+}
+.staff-info{flex:1;min-width:0;}
+.staff-name{font-size:14px;font-weight:700;}
+.staff-role{font-size:11px;color:var(--muted);}
+.staff-actions{display:flex;gap:6px;}
+
+.attendance-filter{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.filter-btn{
+  padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;
+  background:var(--card);border:1px solid var(--border);color:var(--muted);
+  transition:all 0.2s;
+}
+.filter-btn.active{background:rgba(99,179,237,0.15);border-color:rgba(99,179,237,0.4);color:var(--accent);}
+
+.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+
+.attendance-table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px;}
+th{background:rgba(99,179,237,0.12);color:var(--accent);font-weight:700;
+  padding:10px 12px;text-align:left;white-space:nowrap;}
+td{padding:9px 12px;border-top:1px solid rgba(255,255,255,0.04);
+  color:var(--text);white-space:nowrap;}
+tr:hover td{background:rgba(255,255,255,0.02);}
+
+/* ── TEXTAREA ── */
+textarea{
+  width:100%;background:rgba(255,255,255,0.05);border:1.5px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:var(--font);
+  font-size:14px;padding:12px 14px;outline:none;resize:vertical;min-height:80px;
+  transition:border-color 0.2s;
+}
+textarea:focus{border-color:var(--accent);}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);
+  background:var(--card2);border:1px solid var(--border);border-radius:12px;
+  padding:12px 20px;font-size:13px;font-weight:600;z-index:300;
+  transition:transform 0.3s ease;white-space:nowrap;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:rgba(104,211,145,0.4);color:var(--green);}
+.toast.error{border-color:rgba(252,129,129,0.4);color:var(--red);}
+.toast.info{border-color:rgba(99,179,237,0.4);color:var(--accent);}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty-state .es-icon{font-size:40px;margin-bottom:10px;}
+.empty-state p{font-size:13px;}
+
+/* ── DIVIDER ── */
+.section-divider{
+  font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:8px;
+}
+.section-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── INPUT ROW ── */
+.input-row{display:flex;gap:8px;align-items:flex-end;}
+.input-row .form-field{flex:1;}
+.input-row .btn{flex-shrink:0;margin-bottom:0;}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN SCREEN ══════════ -->
+<div class="screen active" id="loginScreen">
+  <div class="login-logo">
+    <div class="logo-icon">🏥</div>
+    <h1>Log<span>IQ</span></h1>
+    <p>Hospital Attendance Management</p>
+  </div>
+  <div class="login-card">
+    <h2>Sign In</h2>
+    <div class="form-field">
+      <label>Staff ID / Username</label>
+      <input type="text" id="loginId" placeholder="Enter your ID" autocomplete="off"/>
+    </div>
+    <div class="form-field">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Enter password"/>
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">Sign In →</button>
+    <div class="login-error" id="loginError">Invalid credentials. Please try again.</div>
+    <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:14px;">
+      Admin: <b style="color:var(--accent)">admin</b> / <b style="color:var(--accent)">admin123</b>
+    </p>
+  </div>
+</div>
+
+<!-- ══════════ APP SHELL ══════════ -->
+<div class="screen" id="appScreen">
+
+  <!-- Header -->
+  <div class="app-header">
+    <div class="app-header-logo">Log<span>IQ</span></div>
+    <div id="adminBadge" style="display:none;">
+      <span class="chip chip-purple">ADMIN</span>
+    </div>
+    <div class="app-header-user">
+      <div class="user-badge" id="headerUserName">—</div>
+      <div class="logout-btn" onclick="doLogout()">⏏ Out</div>
+    </div>
+  </div>
+
+  <!-- Nav (staff) -->
+  <nav class="app-nav" id="staffNav">
+    <div class="nav-tab active" onclick="showPage('dashboard',this)"><span>🏠</span>Today</div>
+    <div class="nav-tab" onclick="showPage('history',this)"><span>📅</span>History</div>
+    <div class="nav-tab" onclick="showPage('profile',this)"><span>👤</span>Profile</div>
+  </nav>
+
+  <!-- Nav (admin) -->
+  <nav class="app-nav" id="adminNav" style="display:none;">
+    <div class="nav-tab active" onclick="showPage('adminDash',this)"><span>📊</span>Dashboard</div>
+    <div class="nav-tab" onclick="showPage('adminStaff',this)"><span>👥</span>Staff</div>
+    <div class="nav-tab" onclick="showPage('adminAttend',this)"><span>📋</span>Attendance</div>
+    <div class="nav-tab" onclick="showPage('adminExport',this)"><span>⬇️</span>Export</div>
+  </nav>
+
+  <!-- ── STAFF: TODAY ── -->
+  <div class="page active" id="dashboard">
+    <div class="today-banner">
+      <div class="today-date" id="todayDate">—</div>
+      <div class="today-time" id="liveClock">00:00:00</div>
+      <div class="today-status">
+        <span id="shiftStatusChip" class="chip chip-amber">Not Checked In</span>
+        <span id="checkinTimeDisplay" style="font-size:12px;color:var(--muted);display:none;"></span>
+      </div>
+    </div>
+
+    <div class="action-grid">
+      <button class="action-btn ab-checkin" id="btnCheckin" onclick="doCheckin()">
+        <span class="ab-icon">🟢</span>Check In
+      </button>
+      <button class="action-btn ab-checkout" id="btnCheckout" onclick="doCheckout()" disabled>
+        <span class="ab-icon">🔴</span>Check Out
+      </button>
+      <button class="action-btn ab-extra" onclick="openExtraModal()">
+        <span class="ab-icon">⏱️</span>Extra Hours
+      </button>
+      <button class="action-btn ab-leave" onclick="openLeaveModal()">
+        <span class="ab-icon">🏖️</span>Mark Leave
+      </button>
+    </div>
+
+    <div class="card" id="todayDetailCard" style="display:none;">
+      <div class="card-title">Today's Shift</div>
+      <div class="shift-row">
+        <span class="shift-label">Check In</span>
+        <span class="shift-val" id="detailCheckin">—</span>
+      </div>
+      <div class="shift-row">
+        <span class="shift-label">Check Out</span>
+        <span class="shift-val" id="detailCheckout">—</span>
+      </div>
+      <div class="shift-row">
+        <span class="shift-label">Duration</span>
+        <span class="shift-val" id="detailDuration">—</span>
+      </div>
+      <div class="shift-row">
+        <span class="shift-label">Extra Hours</span>
+        <span class="shift-val" id="detailExtra" style="color:var(--amber);">—</span>
+      </div>
+    </div>
+
+    <div class="card" id="proceduresCard" style="display:none;">
+      <div class="card-title">Extra Procedures Logged</div>
+      <div class="proc-tags" id="procTagList"></div>
+    </div>
+
+    <div class="card" id="notesCard" style="display:none;">
+      <div class="card-title">Shift Notes</div>
+      <div id="notesDisplay" style="font-size:13px;color:var(--muted);line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <!-- ── STAFF: HISTORY ── -->
+  <div class="page" id="history">
+    <div class="card">
+      <div class="card-title">My Attendance History</div>
+      <div class="form-field">
+        <label>Filter by Month</label>
+        <select id="historyMonthFilter" onchange="renderHistory()"></select>
+      </div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+  <!-- ── STAFF: PROFILE ── -->
+  <div class="page" id="profile">
+    <div class="card" style="text-align:center;padding:28px;">
+      <div style="width:70px;height:70px;background:linear-gradient(135deg,var(--accent),#3182ce);
+        border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;
+        justify-content:center;font-size:28px;font-weight:800;color:white;" id="profileAvatar">—</div>
+      <div style="font-size:20px;font-weight:800;" id="profileName">—</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px;" id="profileRole">—</div>
+      <div style="font-size:12px;color:var(--accent);margin-top:8px;" id="profileId">—</div>
+    </div>
+    <div class="admin-stat-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="profilePresent">0</div>
+        <div class="stat-label">Days Present</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="profileLeave">0</div>
+        <div class="stat-label">Leaves Taken</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="profileExtra">0</div>
+        <div class="stat-label">Extra Hours</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="profileProcs">0</div>
+        <div class="stat-label">Procedures</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Change Password</div>
+      <div class="form-field"><label>New Password</label>
+        <input type="password" id="newPass" placeholder="Enter new password"/></div>
+      <div class="form-field"><label>Confirm Password</label>
+        <input type="password" id="confPass" placeholder="Confirm password"/></div>
+      <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+    </div>
+  </div>
+
+  <!-- ══ ADMIN: DASHBOARD ══ -->
+  <div class="page" id="adminDash">
+    <div class="card-title" style="padding:4px 0 10px;">Overview — <span id="adminTodayDate">—</span></div>
+    <div class="admin-stat-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="statTotal">0</div>
+        <div class="stat-label">Total Staff</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--green);" id="statPresent">0</div>
+        <div class="stat-label">Present Today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--red);" id="statAbsent">0</div>
+        <div class="stat-label">Absent Today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--purple);" id="statLeave">0</div>
+        <div class="stat-label">On Leave</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Today's Check-Ins</div>
+      <div id="adminTodayList"></div>
+    </div>
+  </div>
+
+  <!-- ══ ADMIN: STAFF ══ -->
+  <div class="page" id="adminStaff">
+    <div class="card">
+      <div class="card-title">Add New Employee</div>
+      <div class="form-field"><label>Full Name</label>
+        <input type="text" id="newStaffName" placeholder="Dr. / Nurse Name"/></div>
+      <div class="form-field"><label>Staff ID (username)</label>
+        <input type="text" id="newStaffId" placeholder="e.g. staff001" autocomplete="off"/></div>
+      <div class="form-field"><label>Role / Designation</label>
+        <select id="newStaffRole">
+          <option>ICU Nurse</option>
+          <option>Senior Nurse</option>
+          <option>Resident Doctor</option>
+          <option>Consultant</option>
+          <option>Anaesthetist</option>
+          <option>Pharmacist</option>
+          <option>Lab Technician</option>
+          <option>Ward Boy</option>
+          <option>Other</option>
+        </select></div>
+      <div class="form-field"><label>Department</label>
+        <input type="text" id="newStaffDept" placeholder="e.g. ICU, OT, Ward"/></div>
+      <div class="form-field"><label>Default Password</label>
+        <input type="text" id="newStaffPass" placeholder="Set initial password" value="staff123"/></div>
+      <button class="btn btn-success" onclick="addStaff()">➕ Add Employee</button>
+    </div>
+
+    <div class="section-divider">All Employees</div>
+    <div id="staffList"></div>
+  </div>
+
+  <!-- ══ ADMIN: ATTENDANCE ══ -->
+  <div class="page" id="adminAttend">
+    <div class="card">
+      <div class="card-title">Attendance Records</div>
+      <div class="attendance-filter" id="attendFilter">
+        <div class="filter-btn active" onclick="setAttendFilter('today',this)">Today</div>
+        <div class="filter-btn" onclick="setAttendFilter('week',this)">This Week</div>
+        <div class="filter-btn" onclick="setAttendFilter('month',this)">This Month</div>
+        <div class="filter-btn" onclick="setAttendFilter('all',this)">All</div>
+      </div>
+      <div class="form-field">
+        <label>Filter by Staff</label>
+        <select id="attendStaffFilter" onchange="renderAdminAttend()">
+          <option value="all">All Staff</option>
+        </select>
+      </div>
+    </div>
+    <div class="attendance-table-wrap">
+      <table id="attendTable">
+        <thead>
+          <tr>
+            <th>Date</th><th>Staff</th><th>Role</th>
+            <th>Check In</th><th>Check Out</th><th>Hours</th>
+            <th>Extra Hrs</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="attendTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ ADMIN: EXPORT ══ -->
+  <div class="page" id="adminExport">
+    <div class="card">
+      <div class="card-title">Export Reports</div>
+      <div class="form-field"><label>Date Range</label>
+        <select id="exportRange">
+          <option value="today">Today</option>
+          <option value="week">This Week</option>
+          <option value="month" selected>This Month</option>
+          <option value="all">All Records</option>
+        </select></div>
+      <div class="form-field"><label>Staff</label>
+        <select id="exportStaff">
+          <option value="all">All Staff</option>
+        </select></div>
+      <div class="export-grid">
+        <button class="btn btn-success" onclick="exportExcel()">📊 Download Excel</button>
+        <button class="btn btn-primary" onclick="exportPDF()">📄 Download PDF</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Preview</div>
+      <div id="exportPreview" style="font-size:12px;color:var(--muted);">Select options above to preview records.</div>
+    </div>
+  </div>
+
+</div><!-- end appScreen -->
+
+<!-- ══ MODALS ══ -->
+
+<!-- Extra Hours Modal -->
+<div class="modal-overlay" id="extraModal">
+  <div class="modal">
+    <h3>⏱️ Log Extra Hours & Procedures</h3>
+    <div class="form-field"><label>Extra Hours Worked</label>
+      <input type="number" id="extraHours" placeholder="e.g. 2.5" step="0.5" min="0" max="24"/></div>
+    <div class="form-field">
+      <label>Extra Procedure Done</label>
+      <div class="input-row">
+        <div class="form-field" style="margin-bottom:0;">
+          <input type="text" id="procInput" placeholder="e.g. Central Line insertion" onkeydown="if(event.key==='Enter')addProc()"/>
+        </div>
+        <button class="btn btn-amber btn-sm" onclick="addProc()">Add</button>
+      </div>
+      <div class="proc-tags" id="modalProcTags" style="margin-top:10px;"></div>
+    </div>
+    <div class="form-field"><label>Shift Notes / Remarks</label>
+      <textarea id="shiftNotes" placeholder="Any remarks about today's shift..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('extraModal')">Cancel</button>
+      <button class="btn btn-amber" onclick="saveExtra()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Leave Modal -->
+<div class="modal-overlay" id="leaveModal">
+  <div class="modal">
+    <h3>🏖️ Mark Leave</h3>
+    <div class="form-field"><label>Leave Type</label>
+      <select id="leaveType">
+        <option value="sick">🤒 Sick Leave</option>
+        <option value="annual">🌴 Annual Leave</option>
+        <option value="emergency">🚨 Emergency Leave</option>
+        <option value="other">📝 Other</option>
+      </select></div>
+    <div class="form-field"><label>Date</label>
+      <input type="date" id="leaveDate"/></div>
+    <div class="form-field"><label>Reason (optional)</label>
+      <textarea id="leaveReason" placeholder="Reason for leave..." style="min-height:60px;"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('leaveModal')">Cancel</button>
+      <button class="btn btn-purple" style="background:linear-gradient(135deg,var(--purple),#6b46c1);color:white;flex:1;padding:14px;border:none;border-radius:12px;font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;" onclick="saveLeave()">Mark Leave</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Attendance Modal (Admin) -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3>✏️ Edit Attendance Record</h3>
+    <input type="hidden" id="editRecordId"/>
+    <div class="form-field"><label>Check In Time</label>
+      <input type="time" id="editCheckin"/></div>
+    <div class="form-field"><label>Check Out Time</label>
+      <input type="time" id="editCheckout"/></div>
+    <div class="form-field"><label>Extra Hours</label>
+      <input type="number" id="editExtra" step="0.5" min="0"/></div>
+    <div class="form-field"><label>Status</label>
+      <select id="editStatus">
+        <option value="present">Present</option>
+        <option value="half-day">Half Day</option>
+        <option value="sick">Sick Leave</option>
+        <option value="annual">Annual Leave</option>
+        <option value="emergency">Emergency Leave</option>
+        <option value="absent">Absent</option>
+      </select></div>
+    <div class="form-field"><label>Notes</label>
+      <textarea id="editNotes" style="min-height:60px;"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('editModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  DATA LAYER — localStorage
+// ══════════════════════════════════════════════════════
+const DB = {
+  get staff()   { return JSON.parse(localStorage.getItem('lq_staff')   || '[]'); },
+  set staff(v)  { localStorage.setItem('lq_staff', JSON.stringify(v)); },
+  get records() { return JSON.parse(localStorage.getItem('lq_records') || '[]'); },
+  set records(v){ localStorage.setItem('lq_records', JSON.stringify(v)); },
+  get session() { return JSON.parse(localStorage.getItem('lq_session') || 'null'); },
+  set session(v){ localStorage.setItem('lq_session', JSON.stringify(v)); },
+};
+
+// Default admin + sample staff
+function initDB() {
+  if (!localStorage.getItem('lq_init')) {
+    DB.staff = [
+      { id:'admin',    name:'Administrator',      role:'Admin',       dept:'Management', pass:'admin123',  isAdmin:true  },
+      { id:'staff001', name:'Nurse Sarah Thomas', role:'ICU Nurse',   dept:'ICU',        pass:'staff123',  isAdmin:false },
+      { id:'staff002', name:'Dr. Rahul Mehta',    role:'Resident Doctor', dept:'ICU',   pass:'staff123',  isAdmin:false },
+      { id:'staff003', name:'Nurse Priya K.',     role:'Senior Nurse', dept:'OT',       pass:'staff123',  isAdmin:false },
+    ];
+    localStorage.setItem('lq_init','1');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════
+let currentUser = null;
+
+function doLogin() {
+  const id   = document.getElementById('loginId').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const user = DB.staff.find(s => s.id === id && s.pass === pass);
+  if (!user) {
+    document.getElementById('loginError').style.display = 'block';
+    return;
+  }
+  currentUser = user;
+  DB.session  = user;
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginId').value = '';
+  document.getElementById('loginPass').value = '';
+  launchApp();
+}
+
+function doLogout() {
+  currentUser = null;
+  DB.session  = null;
+  document.getElementById('loginScreen').classList.add('active');
+  document.getElementById('appScreen').classList.remove('active');
+}
+
+function launchApp() {
+  document.getElementById('loginScreen').classList.remove('active');
+  document.getElementById('appScreen').classList.add('active');
+  document.getElementById('headerUserName').textContent = currentUser.name.split(' ').slice(0,2).join(' ');
+
+  if (currentUser.isAdmin) {
+    document.getElementById('staffNav').style.display  = 'none';
+    document.getElementById('adminNav').style.display  = 'flex';
+    document.getElementById('adminBadge').style.display = 'inline';
+    showPage('adminDash', document.querySelector('#adminNav .nav-tab'));
+    loadAdminDash();
+  } else {
+    document.getElementById('staffNav').style.display  = 'flex';
+    document.getElementById('adminNav').style.display  = 'none';
+    document.getElementById('adminBadge').style.display = 'none';
+    showPage('dashboard', document.querySelector('#staffNav .nav-tab'));
+    loadDashboard();
+    loadHistoryFilter();
+    loadProfile();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  CLOCK
+// ══════════════════════════════════════════════════════
+function startClock() {
+  function tick() {
+    const now  = new Date();
+    document.getElementById('liveClock').textContent =
+      now.toLocaleTimeString('en-GB');
+    document.getElementById('todayDate').textContent =
+      now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    document.getElementById('adminTodayDate').textContent =
+      now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  }
+  tick(); setInterval(tick, 1000);
+}
+
+// ══════════════════════════════════════════════════════
+//  TODAY's DATE KEY
+// ══════════════════════════════════════════════════════
+function todayKey() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function getTodayRecord() {
+  return DB.records.find(r => r.staffId === currentUser.id && r.date === todayKey());
+}
+
+// ══════════════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════════════
+function loadDashboard() {
+  const rec = getTodayRecord();
+  const checkinBtn  = document.getElementById('btnCheckin');
+  const checkoutBtn = document.getElementById('btnCheckout');
+  const statusChip  = document.getElementById('shiftStatusChip');
+  const timeDisplay = document.getElementById('checkinTimeDisplay');
+
+  if (!rec || rec.status === 'absent') {
+    checkinBtn.disabled  = false;
+    checkoutBtn.disabled = true;
+    statusChip.className = 'chip chip-amber';
+    statusChip.textContent = 'Not Checked In';
+    timeDisplay.style.display = 'none';
+    document.getElementById('todayDetailCard').style.display = 'none';
+    document.getElementById('proceduresCard').style.display  = 'none';
+    document.getElementById('notesCard').style.display       = 'none';
+  } else if (rec.status === 'sick' || rec.status === 'annual' || rec.status === 'emergency') {
+    checkinBtn.disabled  = true;
+    checkoutBtn.disabled = true;
+    const labels = {sick:'🤒 Sick Leave', annual:'🌴 Annual Leave', emergency:'🚨 Emergency Leave'};
+    statusChip.className = 'chip chip-purple';
+    statusChip.textContent = labels[rec.status] || 'On Leave';
+    document.getElementById('todayDetailCard').style.display = 'none';
+    document.getElementById('proceduresCard').style.display  = 'none';
+    document.getElementById('notesCard').style.display       = 'none';
+  } else if (rec.checkin && !rec.checkout) {
+    checkinBtn.disabled  = true;
+    checkoutBtn.disabled = false;
+    statusChip.className = 'chip chip-green';
+    statusChip.textContent = '✅ Checked In';
+    timeDisplay.style.display = 'inline';
+    timeDisplay.textContent   = 'Since ' + rec.checkin;
+    showTodayDetail(rec);
+  } else if (rec.checkout) {
+    checkinBtn.disabled  = true;
+    checkoutBtn.disabled = true;
+    statusChip.className = 'chip chip-blue';
+    statusChip.textContent = '✔ Shift Complete';
+    timeDisplay.style.display = 'none';
+    showTodayDetail(rec);
+  }
+}
+
+function showTodayDetail(rec) {
+  document.getElementById('todayDetailCard').style.display = 'block';
+  document.getElementById('detailCheckin').textContent   = rec.checkin  || '—';
+  document.getElementById('detailCheckout').textContent  = rec.checkout || '—';
+  document.getElementById('detailDuration').textContent  = rec.checkout ? calcDuration(rec.checkin, rec.checkout) : 'Ongoing';
+  document.getElementById('detailExtra').textContent     = rec.extraHours ? rec.extraHours + ' hrs' : '—';
+
+  if (rec.procedures && rec.procedures.length) {
+    document.getElementById('proceduresCard').style.display = 'block';
+    document.getElementById('procTagList').innerHTML =
+      rec.procedures.map(p => `<div class="proc-tag">🔬 ${p}</div>`).join('');
+  }
+  if (rec.notes) {
+    document.getElementById('notesCard').style.display = 'block';
+    document.getElementById('notesDisplay').textContent = rec.notes;
+  }
+}
+
+function doCheckin() {
+  const now = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const records = DB.records;
+  records.push({
+    id: Date.now().toString(),
+    staffId: currentUser.id,
+    staffName: currentUser.name,
+    role: currentUser.role,
+    dept: currentUser.dept || '',
+    date: todayKey(),
+    checkin: now,
+    checkout: null,
+    extraHours: 0,
+    procedures: [],
+    notes: '',
+    status: 'present',
+  });
+  DB.records = records;
+  showToast('✅ Checked in at ' + now, 'success');
+  loadDashboard();
+}
+
+function doCheckout() {
+  const now = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const records = DB.records;
+  const idx = records.findIndex(r => r.staffId === currentUser.id && r.date === todayKey());
+  if (idx > -1) {
+    records[idx].checkout = now;
+    records[idx].status   = 'present';
+    DB.records = records;
+    showToast('👋 Checked out at ' + now, 'info');
+    loadDashboard();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  EXTRA MODAL
+// ══════════════════════════════════════════════════════
+let modalProcs = [];
+
+function openExtraModal() {
+  const rec = getTodayRecord();
+  modalProcs = rec ? [...(rec.procedures || [])] : [];
+  document.getElementById('extraHours').value = rec ? (rec.extraHours || '') : '';
+  document.getElementById('shiftNotes').value  = rec ? (rec.notes || '') : '';
+  document.getElementById('procInput').value   = '';
+  renderModalProcs();
+  openModal('extraModal');
+}
+
+function addProc() {
+  const v = document.getElementById('procInput').value.trim();
+  if (!v) return;
+  modalProcs.push(v);
+  document.getElementById('procInput').value = '';
+  renderModalProcs();
+}
+
+function renderModalProcs() {
+  document.getElementById('modalProcTags').innerHTML =
+    modalProcs.map((p,i) =>
+      `<div class="proc-tag">🔬 ${p} <span class="del" onclick="removeProc(${i})">×</span></div>`
+    ).join('');
+}
+
+function removeProc(i) { modalProcs.splice(i,1); renderModalProcs(); }
+
+function saveExtra() {
+  const records = DB.records;
+  let idx = records.findIndex(r => r.staffId === currentUser.id && r.date === todayKey());
+  if (idx === -1) {
+    // create a record if none exists (for extra work without checkin)
+    const now = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+    records.push({
+      id: Date.now().toString(), staffId: currentUser.id, staffName: currentUser.name,
+      role: currentUser.role, dept: currentUser.dept || '', date: todayKey(),
+      checkin: now, checkout: null, extraHours: 0, procedures: [], notes: '', status: 'present',
+    });
+    idx = records.length - 1;
+  }
+  records[idx].extraHours = parseFloat(document.getElementById('extraHours').value) || 0;
+  records[idx].procedures = [...modalProcs];
+  records[idx].notes      = document.getElementById('shiftNotes').value.trim();
+  DB.records = records;
+  closeModal('extraModal');
+  showToast('✅ Extra info saved', 'success');
+  loadDashboard();
+}
+
+// ══════════════════════════════════════════════════════
+//  LEAVE MODAL
+// ══════════════════════════════════════════════════════
+function openLeaveModal() {
+  document.getElementById('leaveDate').value   = todayKey();
+  document.getElementById('leaveReason').value = '';
+  openModal('leaveModal');
+}
+
+function saveLeave() {
+  const date   = document.getElementById('leaveDate').value;
+  const type   = document.getElementById('leaveType').value;
+  const reason = document.getElementById('leaveReason').value.trim();
+  const records = DB.records;
+  const existing = records.findIndex(r => r.staffId === currentUser.id && r.date === date);
+  const leaveRec = {
+    id: Date.now().toString(), staffId: currentUser.id, staffName: currentUser.name,
+    role: currentUser.role, dept: currentUser.dept || '', date,
+    checkin: null, checkout: null, extraHours: 0, procedures: [], notes: reason, status: type,
+  };
+  if (existing > -1) records[existing] = leaveRec;
+  else records.push(leaveRec);
+  DB.records = records;
+  closeModal('leaveModal');
+  showToast('🏖️ Leave marked', 'info');
+  loadDashboard();
+}
+
+// ══════════════════════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════════════════════
+function loadHistoryFilter() {
+  const sel = document.getElementById('historyMonthFilter');
+  sel.innerHTML = '';
+  const months = new Set();
+  DB.records.filter(r => r.staffId === currentUser.id).forEach(r => {
+    months.add(r.date.slice(0,7));
+  });
+  const now = new Date().toISOString().slice(0,7);
+  months.add(now);
+  [...months].sort().reverse().forEach(m => {
+    const o = document.createElement('option');
+    o.value = m;
+    o.textContent = new Date(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    sel.appendChild(o);
+  });
+  renderHistory();
+}
+
+function renderHistory() {
+  const month = document.getElementById('historyMonthFilter').value;
+  const recs  = DB.records
+    .filter(r => r.staffId === currentUser.id && r.date.startsWith(month))
+    .sort((a,b) => b.date.localeCompare(a.date));
+
+  const container = document.getElementById('historyList');
+  if (!recs.length) {
+    container.innerHTML = `<div class="empty-state"><div class="es-icon">📅</div><p>No records for this month</p></div>`;
+    return;
+  }
+  container.innerHTML = recs.map(r => {
+    const statusMap = {present:'chip-green',sick:'chip-purple',annual:'chip-purple',emergency:'chip-red',absent:'chip-red','half-day':'chip-amber'};
+    const labelMap  = {present:'Present',sick:'Sick Leave',annual:'Annual Leave',emergency:'Emergency Leave',absent:'Absent','half-day':'Half Day'};
+    return `
+    <div class="history-item">
+      <div class="history-header">
+        <div class="history-date">${formatDate(r.date)}</div>
+        <span class="chip ${statusMap[r.status]||'chip-blue'}">${labelMap[r.status]||r.status}</span>
+      </div>
+      ${r.checkin ? `<div class="history-times">🟢 ${r.checkin} ${r.checkout ? '→ 🔴 '+r.checkout+' · '+calcDuration(r.checkin,r.checkout) : '(no checkout)'}</div>` : ''}
+      ${r.extraHours ? `<div class="history-extra">⏱ +${r.extraHours} extra hours</div>` : ''}
+      ${r.procedures && r.procedures.length ? `<div class="history-extra">🔬 ${r.procedures.join(', ')}</div>` : ''}
+      ${r.notes ? `<div class="history-note">📝 ${r.notes}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  PROFILE
+// ══════════════════════════════════════════════════════
+function loadProfile() {
+  const u = currentUser;
+  document.getElementById('profileAvatar').textContent = u.name[0].toUpperCase();
+  document.getElementById('profileName').textContent   = u.name;
+  document.getElementById('profileRole').textContent   = u.role + (u.dept ? ' · ' + u.dept : '');
+  document.getElementById('profileId').textContent     = 'ID: ' + u.id;
+
+  const recs     = DB.records.filter(r => r.staffId === u.id);
+  const present  = recs.filter(r => r.status === 'present').length;
+  const leaves   = recs.filter(r => ['sick','annual','emergency'].includes(r.status)).length;
+  const extraH   = recs.reduce((s,r) => s + (r.extraHours||0), 0);
+  const procs    = recs.reduce((s,r) => s + (r.procedures||[]).length, 0);
+
+  document.getElementById('profilePresent').textContent = present;
+  document.getElementById('profileLeave').textContent   = leaves;
+  document.getElementById('profileExtra').textContent   = extraH.toFixed(1);
+  document.getElementById('profileProcs').textContent   = procs;
+}
+
+function changePassword() {
+  const np = document.getElementById('newPass').value;
+  const cp = document.getElementById('confPass').value;
+  if (!np) { showToast('Enter a new password', 'error'); return; }
+  if (np !== cp) { showToast('Passwords do not match', 'error'); return; }
+  const staff = DB.staff;
+  const idx = staff.findIndex(s => s.id === currentUser.id);
+  staff[idx].pass = np;
+  DB.staff = staff;
+  currentUser.pass = np;
+  DB.session = currentUser;
+  document.getElementById('newPass').value = '';
+  document.getElementById('confPass').value = '';
+  showToast('✅ Password updated', 'success');
+}
+
+// ══════════════════════════════════════════════════════
+//  ADMIN DASHBOARD
+// ══════════════════════════════════════════════════════
+function loadAdminDash() {
+  const staff   = DB.staff.filter(s => !s.isAdmin);
+  const today   = todayKey();
+  const todayRecs = DB.records.filter(r => r.date === today);
+  const present = todayRecs.filter(r => r.status === 'present').length;
+  const onLeave = todayRecs.filter(r => ['sick','annual','emergency'].includes(r.status)).length;
+  const absent  = staff.length - present - onLeave;
+
+  document.getElementById('statTotal').textContent   = staff.length;
+  document.getElementById('statPresent').textContent = present;
+  document.getElementById('statAbsent').textContent  = Math.max(0, absent);
+  document.getElementById('statLeave').textContent   = onLeave;
+
+  // Today checkin list
+  const container = document.getElementById('adminTodayList');
+  if (!todayRecs.length) {
+    container.innerHTML = `<div class="empty-state"><div class="es-icon">👥</div><p>No check-ins recorded today</p></div>`;
+    return;
+  }
+  container.innerHTML = todayRecs.sort((a,b)=>(a.checkin||'').localeCompare(b.checkin||'')).map(r => {
+    const statusMap = {present:'chip-green',sick:'chip-purple',annual:'chip-purple',emergency:'chip-red','half-day':'chip-amber'};
+    return `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="width:36px;height:36px;background:linear-gradient(135deg,var(--accent),#3182ce);
+        border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-weight:800;color:white;flex-shrink:0;">${r.staffName[0]}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.staffName}</div>
+        <div style="font-size:11px;color:var(--muted);">${r.role}</div>
+      </div>
+      <div style="text-align:right;">
+        <span class="chip ${statusMap[r.status]||'chip-blue'}" style="font-size:10px;">${r.status}</span>
+        ${r.checkin ? `<div style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:2px;">${r.checkin}${r.checkout?' → '+r.checkout:''}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  ADMIN STAFF
+// ══════════════════════════════════════════════════════
+function addStaff() {
+  const name = document.getElementById('newStaffName').value.trim();
+  const id   = document.getElementById('newStaffId').value.trim();
+  const role = document.getElementById('newStaffRole').value;
+  const dept = document.getElementById('newStaffDept').value.trim();
+  const pass = document.getElementById('newStaffPass').value.trim();
+
+  if (!name || !id || !pass) { showToast('Fill in all required fields', 'error'); return; }
+  const staff = DB.staff;
+  if (staff.find(s => s.id === id)) { showToast('Staff ID already exists', 'error'); return; }
+  staff.push({ id, name, role, dept, pass, isAdmin: false });
+  DB.staff = staff;
+  document.getElementById('newStaffName').value = '';
+  document.getElementById('newStaffId').value   = '';
+  document.getElementById('newStaffDept').value = '';
+  showToast('✅ ' + name + ' added', 'success');
+  renderStaffList();
+  refreshAdminFilters();
+}
+
+function removeStaff(id) {
+  if (!confirm('Remove this employee? Their attendance records will be kept.')) return;
+  DB.staff = DB.staff.filter(s => s.id !== id);
+  showToast('Employee removed', 'info');
+  renderStaffList();
+  refreshAdminFilters();
+}
+
+function renderStaffList() {
+  const staff = DB.staff.filter(s => !s.isAdmin);
+  const container = document.getElementById('staffList');
+  if (!staff.length) {
+    container.innerHTML = `<div class="empty-state"><div class="es-icon">👥</div><p>No employees added yet</p></div>`;
+    return;
+  }
+  container.innerHTML = staff.map(s => `
+    <div class="staff-item">
+      <div class="staff-avatar">${s.name[0]}</div>
+      <div class="staff-info">
+        <div class="staff-name">${s.name}</div>
+        <div class="staff-role">${s.role}${s.dept ? ' · '+s.dept : ''} · ID: ${s.id}</div>
+      </div>
+      <div class="staff-actions">
+        <button class="btn btn-danger btn-sm" onclick="removeStaff('${s.id}')">Remove</button>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  ADMIN ATTENDANCE
+// ══════════════════════════════════════════════════════
+let attendFilter = 'today';
+
+function setAttendFilter(f, el) {
+  attendFilter = f;
+  document.querySelectorAll('#attendFilter .filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderAdminAttend();
+}
+
+function filterRecords(filter, staffId) {
+  let recs = DB.records;
+  const today = new Date();
+  if (filter === 'today') {
+    recs = recs.filter(r => r.date === todayKey());
+  } else if (filter === 'week') {
+    const weekAgo = new Date(today); weekAgo.setDate(today.getDate()-7);
+    recs = recs.filter(r => new Date(r.date) >= weekAgo);
+  } else if (filter === 'month') {
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    recs = recs.filter(r => new Date(r.date) >= monthStart);
+  }
+  if (staffId && staffId !== 'all') recs = recs.filter(r => r.staffId === staffId);
+  return recs.sort((a,b) => b.date.localeCompare(a.date) || (b.checkin||'').localeCompare(a.checkin||''));
+}
+
+function renderAdminAttend() {
+  const staffId = document.getElementById('attendStaffFilter').value;
+  const recs    = filterRecords(attendFilter, staffId);
+  const tbody   = document.getElementById('attendTbody');
+  const statusMap = {present:'chip-green',sick:'chip-purple',annual:'chip-purple',emergency:'chip-red',absent:'chip-red','half-day':'chip-amber'};
+
+  if (!recs.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--muted);">No records found</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = recs.map(r => `
+    <tr>
+      <td>${formatDate(r.date)}</td>
+      <td style="font-weight:700;">${r.staffName}</td>
+      <td style="color:var(--muted);">${r.role}</td>
+      <td style="font-family:var(--mono);color:var(--green);">${r.checkin||'—'}</td>
+      <td style="font-family:var(--mono);color:var(--red);">${r.checkout||'—'}</td>
+      <td style="font-family:var(--mono);">${r.checkin && r.checkout ? calcDuration(r.checkin,r.checkout) : '—'}</td>
+      <td style="color:var(--amber);">${r.extraHours ? '+'+r.extraHours+'h' : '—'}</td>
+      <td><span class="chip ${statusMap[r.status]||'chip-blue'}" style="font-size:10px;">${r.status}</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="openEditModal('${r.id}')">Edit</button></td>
+    </tr>`).join('');
+}
+
+function openEditModal(recId) {
+  const rec = DB.records.find(r => r.id === recId);
+  if (!rec) return;
+  document.getElementById('editRecordId').value = recId;
+  document.getElementById('editCheckin').value  = rec.checkin  || '';
+  document.getElementById('editCheckout').value = rec.checkout || '';
+  document.getElementById('editExtra').value    = rec.extraHours || 0;
+  document.getElementById('editStatus').value   = rec.status || 'present';
+  document.getElementById('editNotes').value    = rec.notes || '';
+  openModal('editModal');
+}
+
+function saveEdit() {
+  const recId   = document.getElementById('editRecordId').value;
+  const records = DB.records;
+  const idx     = records.findIndex(r => r.id === recId);
+  if (idx === -1) return;
+  records[idx].checkin    = document.getElementById('editCheckin').value;
+  records[idx].checkout   = document.getElementById('editCheckout').value;
+  records[idx].extraHours = parseFloat(document.getElementById('editExtra').value) || 0;
+  records[idx].status     = document.getElementById('editStatus').value;
+  records[idx].notes      = document.getElementById('editNotes').value;
+  DB.records = records;
+  closeModal('editModal');
+  showToast('✅ Record updated', 'success');
+  renderAdminAttend();
+  loadAdminDash();
+}
+
+// ══════════════════════════════════════════════════════
+//  EXPORT
+// ══════════════════════════════════════════════════════
+function getExportData() {
+  const range   = document.getElementById('exportRange').value;
+  const staffId = document.getElementById('exportStaff').value;
+  return filterRecords(range, staffId);
+}
+
+function exportExcel() {
+  const recs = getExportData();
+  if (!recs.length) { showToast('No data to export', 'error'); return; }
+
+  const rows = [['Date','Staff Name','Role','Department','Check In','Check Out',
+                  'Duration','Extra Hours','Procedures','Status','Notes']];
+  recs.forEach(r => {
+    rows.push([
+      r.date, r.staffName, r.role, r.dept||'',
+      r.checkin||'', r.checkout||'',
+      (r.checkin && r.checkout) ? calcDuration(r.checkin,r.checkout) : '',
+      r.extraHours||0,
+      (r.procedures||[]).join(', '),
+      r.status, r.notes||'',
+    ]);
+  });
+
+  const wb  = XLSX.utils.book_new();
+  const ws  = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map((_,i) => ({ wch: [12,25,18,15,10,10,10,10,30,12,30][i] || 15 }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
+
+  // Summary sheet
+  const staff = DB.staff.filter(s => !s.isAdmin);
+  const sumRows = [['Staff Name','Role','Present Days','Leave Days','Extra Hours','Total Procedures']];
+  staff.forEach(s => {
+    const sr = recs.filter(r => r.staffId === s.id);
+    sumRows.push([
+      s.name, s.role,
+      sr.filter(r=>r.status==='present').length,
+      sr.filter(r=>['sick','annual','emergency'].includes(r.status)).length,
+      sr.reduce((a,r)=>a+(r.extraHours||0),0),
+      sr.reduce((a,r)=>a+(r.procedures||[]).length,0),
+    ]);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(sumRows);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
+
+  XLSX.writeFile(wb, `LogIQ_Attendance_${todayKey()}.xlsx`);
+  showToast('📊 Excel downloaded', 'success');
+}
+
+function exportPDF() {
+  const recs = getExportData();
+  if (!recs.length) { showToast('No data to export', 'error'); return; }
+
+  const win = window.open('', '_blank');
+  const statusColors = {present:'#22c55e',sick:'#a855f7',annual:'#a855f7',emergency:'#ef4444',absent:'#ef4444','half-day':'#f59e0b'};
+
+  const rows = recs.map(r => `
+    <tr>
+      <td>${r.date}</td><td>${r.staffName}</td><td>${r.role}</td>
+      <td>${r.checkin||'—'}</td><td>${r.checkout||'—'}</td>
+      <td>${(r.checkin&&r.checkout)?calcDuration(r.checkin,r.checkout):'—'}</td>
+      <td>${r.extraHours||'—'}</td>
+      <td style="color:${statusColors[r.status]||'#3b82f6'};font-weight:700;">${r.status}</td>
+      <td>${(r.procedures||[]).join(', ')||'—'}</td>
+    </tr>`).join('');
+
+  win.document.write(`<!DOCTYPE html><html><head><title>LogIQ Attendance Report</title>
+  <style>
+    body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:20px;}
+    h1{color:#1e3a5f;font-size:20px;margin-bottom:4px;}
+    p{color:#666;margin-bottom:16px;font-size:11px;}
+    table{width:100%;border-collapse:collapse;font-size:10px;}
+    th{background:#1e3a5f;color:white;padding:8px 6px;text-align:left;}
+    td{padding:6px;border-bottom:1px solid #e5e7eb;}
+    tr:nth-child(even) td{background:#f9fafb;}
+    .footer{margin-top:20px;font-size:10px;color:#999;text-align:center;}
+  </style></head><body>
+  <h1>💉 LogIQ — Attendance Report</h1>
+  <p>Generated: ${new Date().toLocaleString()} · Total Records: ${recs.length}</p>
+  <table><thead><tr>
+    <th>Date</th><th>Staff</th><th>Role</th><th>In</th><th>Out</th>
+    <th>Duration</th><th>Extra Hrs</th><th>Status</th><th>Procedures</th>
+  </tr></thead><tbody>${rows}</tbody></table>
+  <div class="footer">LogIQ Hospital Attendance Management · Confidential</div>
+  <script>window.onload=()=>{window.print();}<\/script>
+  </body></html>`);
+  win.document.close();
+}
+
+function updateExportPreview() {
+  const recs = getExportData();
+  document.getElementById('exportPreview').textContent =
+    `${recs.length} records found for selected filters.`;
+}
+
+// ══════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════
+function calcDuration(cin, cout) {
+  const [ih,im] = cin.split(':').map(Number);
+  const [oh,om] = cout.split(':').map(Number);
+  let mins = (oh*60+om) - (ih*60+im);
+  if (mins < 0) mins += 1440;
+  const h = Math.floor(mins/60), m = mins%60;
+  return `${h}h ${m}m`;
+}
+
+function formatDate(d) {
+  return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+function showPage(id, tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const activeNav = tab.closest('nav');
+  activeNav.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  tab.classList.add('active');
+
+  // Lazy load
+  if (id === 'history')     { loadHistoryFilter(); }
+  if (id === 'profile')     { loadProfile(); }
+  if (id === 'adminDash')   { loadAdminDash(); }
+  if (id === 'adminStaff')  { renderStaffList(); }
+  if (id === 'adminAttend') { renderAdminAttend(); }
+  if (id === 'adminExport') { updateExportPreview(); }
+}
+
+function refreshAdminFilters() {
+  const staff = DB.staff.filter(s => !s.isAdmin);
+  ['attendStaffFilter','exportStaff'].forEach(selId => {
+    const sel = document.getElementById(selId);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="all">All Staff</option>';
+    staff.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id; o.textContent = s.name;
+      sel.appendChild(o);
+    });
+    sel.value = cur;
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════════════════
+initDB();
+startClock();
+refreshAdminFilters();
+
+// Auto-login from session
+const saved = DB.session;
+if (saved) {
+  const user = DB.staff.find(s => s.id === saved.id && s.pass === saved.pass);
+  if (user) { currentUser = user; launchApp(); }
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+}
+</script>
+</body>
+</html>
