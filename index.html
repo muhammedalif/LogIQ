@@ -331,6 +331,11 @@ textarea:focus{border-color:var(--accent);}
     <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:14px;">
       Admin: <b style="color:var(--accent)">admin</b> / <b style="color:var(--accent)">admin123</b>
     </p>
+    <p style="text-align:center;margin-top:10px;">
+      <span onclick="resetAndFix()" style="font-size:11px;color:var(--red);cursor:pointer;text-decoration:underline;">
+        ⚠ Login not working? Tap here to reset
+      </span>
+    </p>
   </div>
 </div>
 
@@ -685,13 +690,21 @@ const DB = {
 
 // Default admin + sample staff
 function initDB() {
+  // Always ensure admin exists (fixes cache/re-load issues)
+  let staff = DB.staff;
+  if (!staff.find(s => s.id === 'admin')) {
+    staff.unshift({ id:'admin', name:'Administrator', role:'Admin', dept:'Management', pass:'admin123', isAdmin:true });
+    DB.staff = staff;
+  }
+  // Add sample staff on first run
   if (!localStorage.getItem('lq_init')) {
-    DB.staff = [
-      { id:'admin',    name:'Administrator',      role:'Admin',       dept:'Management', pass:'admin123',  isAdmin:true  },
-      { id:'staff001', name:'Nurse Sarah Thomas', role:'ICU Nurse',   dept:'ICU',        pass:'staff123',  isAdmin:false },
-      { id:'staff002', name:'Dr. Rahul Mehta',    role:'Resident Doctor', dept:'ICU',   pass:'staff123',  isAdmin:false },
-      { id:'staff003', name:'Nurse Priya K.',     role:'Senior Nurse', dept:'OT',       pass:'staff123',  isAdmin:false },
-    ];
+    staff = DB.staff;
+    if (!staff.find(s => s.id === 'staff001')) {
+      staff.push({ id:'staff001', name:'Nurse Sarah Thomas', role:'ICU Nurse',       dept:'ICU', pass:'staff123', isAdmin:false });
+      staff.push({ id:'staff002', name:'Dr. Rahul Mehta',    role:'Resident Doctor', dept:'ICU', pass:'staff123', isAdmin:false });
+      staff.push({ id:'staff003', name:'Nurse Priya K.',     role:'Senior Nurse',    dept:'OT',  pass:'staff123', isAdmin:false });
+      DB.staff = staff;
+    }
     localStorage.setItem('lq_init','1');
   }
 }
@@ -1376,6 +1389,20 @@ function refreshAdminFilters() {
 // ══════════════════════════════════════════════════════
 //  BOOT
 // ══════════════════════════════════════════════════════
+function resetAndFix() {
+  if (confirm('This will clear the app cache and restore default accounts. Your attendance data will be kept. Continue?')) {
+    localStorage.removeItem('lq_init');
+    localStorage.removeItem('lq_session');
+    // Force re-create admin
+    let staff = DB.staff.filter(s => s.id !== 'admin');
+    staff.unshift({ id:'admin', name:'Administrator', role:'Admin', dept:'Management', pass:'admin123', isAdmin:true });
+    DB.staff = staff;
+    localStorage.setItem('lq_init','1');
+    alert('Done! Login with: admin / admin123');
+    location.reload();
+  }
+}
+
 initDB();
 startClock();
 refreshAdminFilters();
